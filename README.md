@@ -1,200 +1,176 @@
 # Workspace Skill
 
-`workspace` 是一个面向 Codex / AI 编程代理的工作区管理 skill。它的目标是：在任务开始产生多份文件、资料、草稿、输出或交接信息之前，先建立一个清晰、可延续、可交接的任务空间，避免上下文散乱和文件污染。
+## Overview
 
-这个 skill 特别适合长期项目、研究任务、技能开发、文档产出、实验分析、代码排查等场景。它不仅会创建任务文件夹，还会强调如何维护 `SPACE.md`、`registry/current-state.md`、`handoff.md` 等低成本但高价值的上下文入口，让新的 LLM 会话或后续协作者能够快速接手。
+Workspace helps Codex keep substantial work in a clear task area before files, notes, logs, and outputs start to spread across a project. It gives each task a home, records the goal and current state, and leaves a short handoff path for the next agent or future session. It works best for research, coding, documents, experiments, and skill development where context matters as much as the final file.
 
-## 解决的问题
+## 用途
 
-在 AI 辅助工作中，一个任务往往会很快产生许多中间材料：
+`workspace` 是一个给 Codex 和其他 AI 编程代理使用的工作区管理 skill。它会在任务变复杂之前，先给任务建立一个独立空间。
 
-- 用户输入、约束、参考链接和原始文件；
-- 临时草稿、分析笔记、实验日志和命令输出；
-- 最终报告、补丁、导出文件或可复用技能；
-- 需要留给下一轮会话的状态、风险和未完成事项。
+这个空间可以保存需求、资料、草稿、命令日志、验证记录和最终输出。后续会话只需要读少量入口文件，就能理解任务走到哪里。
 
-如果这些内容直接堆在项目根目录，新的会话很难知道“从哪里读起”“哪些文件是权威状态”“哪些只是临时产物”。`workspace` skill 给这些材料一个固定的生命周期和目录边界，让任务过程可追踪、可清理、可复用。
+## 适用场景
 
-## 什么时候使用
+适合在这些情况下使用。
 
-当任务满足以下任一条件时，建议使用这个 skill：
+- 一个任务会产生多份文件
+- 研究资料、过程笔记和最终输出需要分开保存
+- 工作会跨多个回合继续
+- 项目需要整理、归档、清理或交接
+- 新的 LLM 会话需要快速理解项目状态
+- 正在创建、修改、测试或安装 Codex skill
 
-- 任务会创建或修改多份文件；
-- 研究资料、过程笔记和最终输出需要分开保存；
-- 工作可能跨多个回合，需要留下交接信息；
-- 用户要求整理、结构化、隔离、归档或清理工作区；
-- 需要让新的 LLM 会话理解一个成熟工作区；
-- 正在创建、修改、测试或安装新的 Codex skill。
+小型单文件任务可以直接处理。用户明确要求时，也可以单独创建 workspace。
 
-对于非常小的一次性修改，通常不需要单独创建 workspace，除非用户明确要求。
+## 工作方式
 
-## 核心理念
+这个 skill 关注四件事。
 
-`workspace` skill 的核心不是“多建几个文件夹”，而是建立一套轻量的工作秩序：
+- 给任务一个独立目录
+- 把输入、过程、日志和输出放到合适位置
+- 用简短文件记录当前状态和下一步
+- 在任务结束时整理可复用成果
 
-1. **先隔离，再产出**：把任务相关的草稿、日志、输入和输出放入任务空间，避免污染项目根目录。
-2. **过程和结果分离**：中间材料保留在 workspace，稳定、可复用的成果再提升到正式目录。
-3. **低成本交接**：通过短小、权威的入口文件，让下一位代理不用扫描全部文件也能接手。
-4. **按任务类型组织**：研究、编码、文档、实验、技能开发等任务使用不同的默认结构。
-5. **生命周期明确**：从 intake 到 context、work、handoff、close，每一步都有明确目的。
+它的重点是可延续。一次会话需要延续时，下一次会话仍然能顺着 `handoff.md` 和状态文件继续。
 
-## 支持的 workspace 类型
+## Workspace 类型
 
-这个 skill 内置了六类任务空间：
+内置六类任务空间。
 
-| 类型 | 适用场景 | 典型内容 |
+| 类型 | 适合的工作 | 常见内容 |
 | --- | --- | --- |
-| `skill-development` | 创建、修改、测试 Codex skills | 需求、草稿、实现、测试记录、输出 |
-| `research` | Web / 本地资料研究、来源对比、综合分析 | sources、notes、analysis、outputs |
-| `coding` | 代码改动、bug 排查、实验性实现、验证日志 | repo、notes、logs、artifacts、outputs |
-| `document` | DOCX、PPT、表格、PDF 或结构化写作任务 | source、working、renders、review、final |
-| `experiment` | 原型、评估、数据处理、模型测试 | data、notebooks、runs、results、logs |
-| `general` | 无法明确归类的混合任务 | inbox、notes、working、outputs、logs |
+| `skill-development` | 编写和测试 Codex skills | 需求、草稿、实现、测试记录、输出 |
+| `research` | 资料研究和来源对比 | sources、notes、analysis、outputs |
+| `coding` | 代码改动、排查和验证 | repo、notes、logs、artifacts、outputs |
+| `document` | 文档、幻灯片、表格和 PDF 工作 | source、working、renders、review、final |
+| `experiment` | 原型、评估、数据处理和模型测试 | data、notebooks、runs、results、logs |
+| `general` | 混合型任务 | inbox、notes、working、outputs、logs |
 
-这些类型定义在 `references/workspace-types.md` 中。实际使用时，skill 会根据任务性质选择最合适的类型。
+详细结构见 `workspace-types.md`，文件在 `references` 目录。
 
-## 目录结构
+## 仓库内容
 
-本仓库中的主要文件如下：
+主要文件如下。
 
 ```text
-workspace/
-├── SKILL.md
-├── README.md
-├── agents/
-│   └── openai.yaml
-├── assets/
-│   └── templates/
-├── references/
-│   ├── lifecycle.md
-│   ├── naming.md
-│   ├── space-onboarding.md
-│   └── workspace-types.md
-└── scripts/
-    ├── initialize-space-docs.ps1
-    └── new-task-workspace.ps1
+SKILL.md
+README.md
+agents
+  openai.yaml
+assets
+  templates
+    .gitkeep
+references
+  lifecycle.md
+  naming.md
+  space-onboarding.md
+  workspace-types.md
+scripts
+  initialize-space-docs.ps1
+  new-task-workspace.ps1
 ```
+
+## 关键文件
 
 ### `SKILL.md`
 
-skill 的入口文件，包含触发条件、决策规则、workspace 类型选择、创建方式、生命周期、命名规则和边界原则。
+skill 的入口文件。它描述触发条件、工作区类型、创建方式、生命周期、命名规则和边界原则。
 
-### `scripts/new-task-workspace.ps1`
+### `new-task-workspace.ps1`
 
-用于创建任务级 workspace 的 PowerShell 脚本。它会根据任务类型生成一致的目录结构和核心文件。
+用于创建任务级 workspace。脚本会根据类型生成目录和核心文件。
 
-示例：
+示例
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-task-workspace.ps1 -Type research -Name "compare data sources" -Root ".\workspaces"
 ```
 
-默认命名形式为：
+默认目录名使用日期和短任务名。
 
 ```text
 YYYY-MM-DD--short-task-name
 ```
 
-### `scripts/initialize-space-docs.ps1`
+### `initialize-space-docs.ps1`
 
-用于初始化成熟工作区的空间级说明文件，例如：
+用于给一个项目建立入口说明文件。常见文件包括 `SPACE.md`、`onboarding.md`、`current-state.md` 和 `maintenance.md`，后三个放在 `registry` 目录。
 
-- `SPACE.md`
-- `registry/onboarding.md`
-- `registry/current-state.md`
-- `registry/maintenance.md`
+这些文件让后续 AI 会话知道项目用途、阅读顺序、当前状态和维护规则。
 
-这些文件帮助新的 LLM 会话快速知道：项目是什么、先读什么、当前状态是什么、哪些内容不能随意修改。
+### `lifecycle.md`
 
-### `references/lifecycle.md`
+记录任务从开始到收尾的过程。
 
-定义任务 workspace 的生命周期：
+- Intake 记录目标、约束、输入和完成标准
+- Context 收集影响任务的文件、链接和风险
+- Work 保存草稿、实验、日志和中间产物
+- Handoff 留下可独立理解的交接记录
+- Close 整理最终产物、验证记录和剩余风险
 
-1. Intake：记录目标、约束、输入和完成标准；
-2. Context：收集真正影响任务的上下文；
-3. Work：保存草稿、实验、日志和中间产物；
-4. Handoff：维护可独立理解的交接记录；
-5. Close：整理最终产物、验证记录和遗留风险。
+### `space-onboarding.md`
 
-### `references/space-onboarding.md`
-
-说明如何让一个成熟 workspace 对新的 LLM 可理解。它强调默认阅读顺序应尽量短：
+说明成熟工作区如何服务新的 LLM 会话。默认阅读顺序很短。
 
 1. `SPACE.md`
-2. `registry/current-state.md`
+2. `current-state.md` in `registry`
 
-只有在任务需要时，才继续读取 conventions、inventory、backlog、handoff 或具体 skill 文件。
+需要继续任务时，再读相关的 conventions、inventory、backlog、handoff 或 skill 文件。
 
-### `references/naming.md`
+### `naming.md`
 
-定义 workspace 命名规则、slug 规则和同名冲突处理策略。
+记录命名规则、slug 规则和同名任务的处理方式。
 
-## 使用示例
+## 示例
 
-### 创建研究任务 workspace
+创建研究任务 workspace。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-task-workspace.ps1 -Type research -Name "literature review on ai agents" -Root ".\workspaces"
 ```
 
-生成的目录适合保存资料来源、阅读笔记、分析矩阵和最终综述。
-
-### 创建代码排查 workspace
+创建代码排查 workspace。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-task-workspace.ps1 -Type coding -Name "debug login timeout" -Root ".\workspaces"
 ```
 
-生成的目录适合保存复现步骤、命令日志、截图、补丁说明和验证记录。
-
-### 初始化一个成熟项目的 onboarding 文件
+初始化项目入口说明文件。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\initialize-space-docs.ps1 -Root "."
 ```
 
-这会为项目补充空间级说明文件，帮助后续 AI 会话快速理解项目结构。
+## 推荐流程
 
-## 推荐工作流
+1. 判断任务规模和产物数量
+2. 选择 workspace 类型
+3. 运行脚本创建任务目录
+4. 补充 `intake.md` 或同类入口文件
+5. 把资料、草稿、日志和输出放到对应目录
+6. 持续维护 `handoff.md`
+7. 收尾时整理最终产物和验证记录
+8. 将稳定可复用的成果提升到正式目录
 
-1. 判断任务是否需要 workspace。
-2. 选择合适的类型：`research`、`coding`、`document`、`experiment`、`skill-development` 或 `general`。
-3. 用脚本创建任务目录。
-4. 先补充 `intake.md` 或同类入口文件，明确目标、输入和完成标准。
-5. 在任务过程中把资料、日志、草稿和输出放到对应目录。
-6. 如果任务可能继续，及时维护 `handoff.md`。
-7. 任务结束时整理最终产物、验证记录和剩余风险。
-8. 如果产出变成可复用能力，把它提升到正式的 `skills/` 或项目源目录，而不是长期留在任务 workspace 里。
+## 使用习惯
 
-## 边界原则
+- 原始文件以引用或副本方式进入任务空间
+- 临时下载和实验材料留在任务 workspace 内
+- `registry/current-state.md` 记录活跃状态
+- 活跃任务用 `handoff.md` 保持可交接
+- `SPACE.md` 和 onboarding 文件只在结构变化时更新
 
-使用这个 skill 时需要注意：
+## 安装
 
-- 不要把用户原始文件随意移动进 workspace，除非用户明确要求；
-- 不要把最终可复用 skill 永久放在任务 workspace 中；
-- 第三方下载、不可信输入和临时实验应留在任务 workspace 内；
-- `registry/current-state.md` 和活跃任务的 `handoff.md` 可以频繁更新；
-- `SPACE.md`、`registry/onboarding.md` 等低频说明文件只在结构或策略变化时更新。
-
-## 适合谁
-
-这个 skill 适合：
-
-- 经常让 Codex / AI agent 处理多步骤任务的用户；
-- 需要把研究、写作、代码、实验过程保留下来的用户；
-- 希望新的 AI 会话能快速理解项目状态的用户；
-- 正在建设个人 skill 库、研究库或长期工作区的用户。
-
-## 安装方式
-
-把本目录放到 Codex 的 skills 目录下，例如：
+把本目录放到 Codex 的 skills 目录下。
 
 ```text
 C:\Users\<you>\.codex\skills\workspace
 ```
 
-确保 `SKILL.md` 位于该目录根部。Codex 发现这个 skill 后，就可以在相关任务中按触发条件使用它。
+确认 `SKILL.md` 位于目录根部。Codex 发现这个 skill 后，就可以在相关任务中调用它。
 
-## 一句话总结
+## 简短总结
 
-`workspace` skill 是一个用于“把复杂任务先装进合适容器里”的工作区管理工具。它让 AI 辅助工作从临时对话变成可追踪、可交接、可维护的任务流程。
+`workspace` 给复杂任务一个稳定容器。它把过程材料和最终成果分开，让 AI 辅助工作更容易继续、交接和维护。
