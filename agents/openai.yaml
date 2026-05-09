@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workspace"
+  short_description: "Create focused task workspaces"
+  default_prompt: "Set up an appropriate workspace for this task, including folders, notes, lifecycle files, and cleanup rules."
