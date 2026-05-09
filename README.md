@@ -1,4 +1,4 @@
-﻿# Workspace Skill
+# Workspace Skill
 
 `workspace` 是一个面向 Codex / AI 编程代理的工作区管理 skill。它的目标是：在任务开始产生多份文件、资料、草稿、输出或交接信息之前，先建立一个清晰、可延续、可交接的任务空间，避免上下文散乱和文件污染。
 
